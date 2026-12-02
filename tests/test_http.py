@@ -228,14 +228,20 @@ def test_api_rejeita_numero_nao_finito_sem_gravar(tmp_path: Path) -> None:
         assert cliente.get("/cenarios.csv").text == f"{CABECALHO}\n"
 
 
-def test_base_ausente_aborta_startup(tmp_path: Path) -> None:
+def test_base_ausente_sem_rede_aborta_sem_csv_parcial(tmp_path, monkeypatch):
+    def sem_rede(*args, **kwargs):
+        raise OSError("sem conexão")
+
+    monkeypatch.setattr("urllib.request.urlopen", sem_rede)
+    destino = tmp_path / "Dados da apresentação" / "ensaio.csv"
     app = criar_app(
-        caminho_base=tmp_path / "inexistente.csv",
+        caminho_base=destino,
         caminho_db=tmp_path / "cenarios.sqlite3",
     )
-    with pytest.raises(ErroDados, match="app.dados importar"):
+    with pytest.raises(ErroDados, match="Falha ao obter a base"):
         with TestClient(app):
             pass
+    assert not destino.exists()
 
 
 def test_banco_inacessivel_responde_503(tmp_path: Path) -> None:

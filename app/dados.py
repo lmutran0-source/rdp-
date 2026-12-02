@@ -1,9 +1,7 @@
 """Importação e validação local da base experimental de Yates (aveia, 1931).
 
-A base é uma cópia versionada do conjunto ``agridat::yates.oats``. O arquivo
-só é obtido por comando explícito (``baixar`` ou ``importar``) e toda leitura
-confere o SHA-256 fixado, de modo que o resultado fique vinculado a uma revisão
-conhecida. Nenhuma operação de rede acontece ao importar este módulo.
+A primeira leitura baixa a revisão fixada se a cópia local estiver ausente.
+Toda leitura confere o SHA-256. Importar este módulo não acessa a rede.
 """
 
 from __future__ import annotations
@@ -143,15 +141,11 @@ def _validar_bytes(dados: bytes) -> tuple[Parcela, ...]:
 
 
 def ler(caminho: Path = BASE_PADRAO) -> tuple[Parcela, ...]:
-    """Lê e valida a cópia local, conferindo o SHA-256 fixado."""
+    """Usa a cópia local ou baixa e valida a base quando o arquivo não existe."""
     try:
         dados = Path(caminho).read_bytes()
-    except FileNotFoundError as exc:
-        raise ErroDados(
-            f"Base ausente em {caminho}. Execute "
-            "`uv run python -m app.dados baixar` ou "
-            "`uv run python -m app.dados importar CAMINHO`."
-        ) from exc
+    except FileNotFoundError:
+        return _baixar_parcelas(caminho)
     except OSError as exc:
         raise ErroDados(f"Não foi possível ler {caminho}: {exc}.") from exc
     return _validar_bytes(dados)
@@ -185,8 +179,7 @@ def importar(origem: Path, destino: Path = BASE_PADRAO) -> None:
     _gravar_atomico(destino, dados)
 
 
-def baixar(destino: Path = BASE_PADRAO) -> None:
-    """Baixa apenas o URL fixado e substitui a cópia local atomicamente."""
+def _baixar_parcelas(destino: Path) -> tuple[Parcela, ...]:
     requisicao = urllib.request.Request(
         URL_BASE, headers={"User-Agent": "margem-aveia/1.0"}
     )
@@ -199,8 +192,14 @@ def baixar(destino: Path = BASE_PADRAO) -> None:
         ) from exc
     if len(dados) > LIMITE_BYTES:
         raise ErroDados("Resposta maior que o limite de 64 KiB.")
-    _validar_bytes(dados)
+    parcelas = _validar_bytes(dados)
     _gravar_atomico(destino, dados)
+    return parcelas
+
+
+def baixar(destino: Path = BASE_PADRAO) -> None:
+    """Atualiza a cópia local com a revisão fixada."""
+    _baixar_parcelas(destino)
 
 
 def main(argv: list[str] | None = None) -> int:

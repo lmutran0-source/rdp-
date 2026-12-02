@@ -32,28 +32,28 @@ outros insumos, operação de máquinas nem risco climático.
 - Python 3.12 (fixado em `.python-version`)
 - [`uv`](https://docs.astral.sh/uv/)
 
-## Instalação
+## Início rápido (Windows, Linux e macOS)
 
-```bash
-uv sync --locked            # aplicação + testes
-uv sync --locked --group entregas   # + typst, para recompilar os slides
+Extraia o ZIP e abra o terminal na pasta `codigo`, onde está `pyproject.toml`.
+Se estiver usando o repositório, abra o terminal na raiz. Com `uv` instalado, execute:
+
+```sh
+uv run --locked uvicorn app.main:app
 ```
+
+Abra <http://127.0.0.1:8000/>. O comando prepara as dependências e inicia o servidor.
+Na primeira execução, mantenha a conexão com a internet para o download.
 
 ## Base de dados experimental
 
-A base é uma cópia versionada de `agridat::yates.oats`: ensaio de Yates (1931), 6 blocos × 3
-variedades × 4 doses = 72 parcelas. O arquivo **não** é versionado neste repositório e **não** é
-baixado na inicialização. A importação é um comando explícito, e a cada leitura o SHA-256 é
-conferido (`712a6479…c2b6`), de modo que o resultado fique vinculado a uma revisão conhecida da
-base.
+A base `agridat::yates.oats` reúne 72 parcelas do ensaio de Yates (1931):
+6 blocos × 3 variedades × 4 doses. Se o CSV estiver ausente, o projeto cria `var`
+na pasta do código e grava `var/yates.oats.csv`. Não é preciso informar um caminho.
+Com o CSV presente, o projeto valida o SHA-256 (`712a6479…c2b6`) e não acessa a rede.
+Uma cópia alterada é rejeitada, não sobrescrita.
 
-```bash
-uv run python -m app.dados baixar            # baixa o CSV fixado para var/yates.oats.csv
-uv run python -m app.dados importar CAMINHO  # ou copia de um arquivo local, mesmo SHA
-```
-
-Depois disso o sistema funciona offline. Erro de rede, arquivo ausente ou SHA divergente terminam
-com mensagem em `stderr` e status não zero, sem destruir uma cópia válida já existente.
+Opcional: para importar uma cópia local no Windows, use o caminho real entre aspas,
+por exemplo: `uv run python -m app.dados importar "C:\Meus Dados\yates.oats.csv"`.
 
 Unidades: `nitro` vem em cwt/acre e `yield` em quartos de libra por subparcela de 1/80 acre. A
 conversão usa 1 cwt = 112 lb, 1 lb = 0,45359237 kg e 1 acre = 0,40468564224 ha, sem arredondamento
@@ -66,11 +66,8 @@ Fontes: [ficha `agridat::yates.oats`](https://kwstat.github.io/agridat/reference
 
 ## Execução
 
-```bash
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-Abra <http://127.0.0.1:8000/>. O serviço escuta apenas em loopback: não exponha sem autenticação,
+O comando da seção **Início rápido** usa o endereço <http://127.0.0.1:8000/>.
+O serviço escuta apenas em loopback: não exponha sem autenticação,
 porque o histórico é local e sem controle de acesso.
 
 - `GET /` — formulário, histórico e link de exportação
@@ -111,7 +108,7 @@ ordem do histórico (mais recente primeiro) e ponto decimal. Banco vazio exporta
 
 Duas direções distintas, de propósito:
 
-- **entrada de dados do ensaio** — só pela CLI `python -m app.dados` (base fixada, SHA conferido);
+- **entrada de dados do ensaio** — download automático ou importação local opcional (SHA conferido);
 - **saída de dados do usuário** — `GET /cenarios.csv` (histórico do que o próprio usuário calculou).
 
 ## Banco e arquivos
@@ -184,7 +181,6 @@ aritmética é racional nos dois caminhos.
 ## Verificação
 
 ```bash
-uv run python -m app.dados baixar
 uv run pytest -q
 uv run python -m app.validacao --saida entregas/validacao.json
 ```
@@ -213,6 +209,7 @@ cp "$tmp/main.pdf" entregas/relatorio.pdf
 
 `gerar_dados.py` lê `entregas/validacao.json` e materializa `dados.tex`, que fornece as tabelas, curvas e coeficientes usados no relatório. O pacote portátil `entregas/uol.zip` inclui `main.tex`, `dados.tex`, `volt.toml` e `volt.lock`; ele compila sem Python ou acesso à rede.
 
+Para recompilar os slides, instale o grupo opcional com `uv sync --locked --group entregas`.
 Os slides continuam em Typst:
 
 ```bash
@@ -258,4 +255,3 @@ Para o titular publicar em um repositório separado e privado, a partir da raiz 
 ```bash
 gh repo create margem-aveia --private --source=. --remote=origin --push
 ```
-# rdp-

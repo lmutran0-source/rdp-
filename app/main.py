@@ -98,7 +98,7 @@ def _pagina_nao_encontrada() -> HTMLResponse:
 
 
 def criar_app(*, caminho_base: Path, caminho_db: Path) -> FastAPI:
-    """Monta a aplicação. Sem rede: base ausente derruba o startup com instrução."""
+    """Carrega a base experimental e abre o histórico na inicialização."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -107,9 +107,7 @@ def criar_app(*, caminho_base: Path, caminho_db: Path) -> FastAPI:
             repositorio.inicializar(caminho_db)
         except Exception:
             logger.exception(
-                "Startup abortado. Importe a base com "
-                "`uv run python -m app.dados baixar` (esperado em %s) e confirme "
-                "escrita em %s.",
+                "Falha ao iniciar. Caminho da base: %s. Caminho do banco: %s.",
                 caminho_base,
                 caminho_db,
             )
