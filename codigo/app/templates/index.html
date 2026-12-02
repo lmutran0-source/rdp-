@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Margem da aveia</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Margem da aveia</h1>
+    <p class="meta">Produtividade medida em Rothamsted (1931). Margem estimada com preço e custo simulados. <a href="#estudo">Ver origem dos dados</a></p>
+  </header>
+
+  <main>
+    <section class="secao" aria-labelledby="simular">
+      <h2 id="simular">Simular uma dose</h2>
+
+      <form method="post" action="/cenarios">
+        <div class="campo">
+          <label for="preco_aveia_rs_kg">Preço da aveia [R$/kg]</label>
+          <input
+            type="text"
+            id="preco_aveia_rs_kg"
+            name="preco_aveia_rs_kg"
+            inputmode="decimal"
+            autocomplete="off"
+            required
+            value="{{ valores.get('preco_aveia_rs_kg', '1,00') }}"
+            {%- if erros.get('preco_aveia_rs_kg') %} autofocus aria-invalid="true" aria-describedby="erro-preco_aveia_rs_kg"{% endif %}>
+          {%- if erros.get('preco_aveia_rs_kg') %}
+          <p class="erro" id="erro-preco_aveia_rs_kg">{{ erros['preco_aveia_rs_kg'] }}</p>
+          {%- endif %}
+        </div>
+
+        <div class="campo">
+          <label for="custo_tratamento_rs_kg">Custo do tratamento nitrogenado [R$/kg]</label>
+          <input
+            type="text"
+            id="custo_tratamento_rs_kg"
+            name="custo_tratamento_rs_kg"
+            inputmode="decimal"
+            autocomplete="off"
+            required
+            value="{{ valores.get('custo_tratamento_rs_kg', '8,00') }}"
+            {%- if erros.get('custo_tratamento_rs_kg') %}{% if not erros.get('preco_aveia_rs_kg') %} autofocus{% endif %} aria-invalid="true" aria-describedby="erro-custo_tratamento_rs_kg"{% endif %}>
+          {%- if erros.get('custo_tratamento_rs_kg') %}
+          <p class="erro" id="erro-custo_tratamento_rs_kg">{{ erros['custo_tratamento_rs_kg'] }}</p>
+          {%- endif %}
+        </div>
+
+        <button type="submit" class="botao">Calcular e salvar</button>
+      </form>
+    </section>
+
+    <details class="secao">
+      <summary>Cenários salvos</summary>
+      {% if cenarios %}
+      <form action="/" method="get">
+        <div class="campo">
+          <label for="cenario">Escolha um cenário</label>
+          <select id="cenario" name="cenario" required>
+            <option value="">Selecione</option>
+            {% for c in cenarios %}
+            <option value="{{ c.id }}">{{ c.criado_em.strftime('%d/%m/%Y %H:%M:%S') }} UTC · #{{ c.id }} · dose {{ c.resultado.dose_kg_ha|numero_pt }} [kg/ha] · margem {{ c.resultado.margem_rs_ha|numero_pt }} [R$/ha]</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="botao">Abrir cenário</button>
+      </form>
+      {% else %}
+      <p class="vazio">Nenhum cenário salvo.</p>
+      {% endif %}
+      <a class="acao" href="/cenarios.csv">Baixar CSV</a>
+    </details>
+    <details class="secao">
+      <summary>Estudo original e dados</summary>
+      <p id="estudo">O ensaio mediu a produtividade da aveia em quatro doses, com três variedades e seis blocos. O simulador ajusta uma curva às quatro médias e estima a dose de maior margem. O ensaio não mediu margem nem testou doses intermediárias.</p>
+      <p><a href="https://www.era.rothamsted.ac.uk/eradoc/article/ResReport1931-141-159">Relatório de Rothamsted (1931)</a> · ensaio nas páginas 143–144</p>
+      <iframe src="https://www.era.rothamsted.ac.uk/eradoc/article/ResReport1931-141-159" title="Relatório original de Rothamsted de 1931" width="100%" height="500" loading="lazy"></iframe>
+      <p><a href="https://doi.org/10.2307/2983638">Yates, <cite>Complex Experiments</cite> (1935)</a> · desenho e análise estatística do ensaio, no site da editora</p>
+    </details>
+  </main>
+</body>
+</html>

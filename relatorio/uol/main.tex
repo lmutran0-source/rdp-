@@ -1,0 +1,440 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,booktabs,siunitx,enumitem}
+\usepackage{fancyhdr}
+\usepackage[brazilian]{babel}
+\usepackage{pgfplots}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+\setlength{\headheight}{14pt}
+\sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4,
+  group-digits=integer, round-mode=places, round-precision=2}
+\input{dados.tex}
+\pagestyle{fancy}\fancyhf{}\lhead{Dose e margem da aveia}\rhead{\thepage}
+\title{Dose de tratamento nitrogenado e margem parcial da aveia no ensaio de Rothamsted de 1931}
+\hypersetup{pdftitle={Dose de tratamento nitrogenado e margem parcial da aveia},
+  pdfauthor={Lucas Multran}}
+\author{Lucas Multran\\Centro Universitário do Estado do Pará\\
+Ciência da Computação}
+\date{}
+\begin{document}
+\maketitle
+\section{Contexto, motivação e objetivo}
+\subsection{O problema da cooperativa}
+Antes da semeadura, uma cooperativa fictícia precisa estimar quanto
+tratamento nitrogenado comprar por hectare de aveia. Tem as cotações do
+grão e do insumo, mas precisa comparar o que cada dose pode acrescentar
+à receita com o que ela acrescenta à despesa.
+
+A dose que produz mais grão não resolve sozinha essa decisão. Se os
+ganhos de produtividade diminuírem à medida que a dose sobe, os últimos
+quilos de tratamento podem custar mais do que o grão adicional rende.
+Uma mudança de preço pode alterar a dose recomendada mesmo que a resposta
+da lavoura ao tratamento permaneça igual.
+
+\subsection{Origem dos dados: de Rothamsted ao simulador}
+A estação experimental de Rothamsted, em Harpenden, na Inglaterra,
+mantém registros de experimentos agrícolas desde 1843~\cite{era}.
+Em 1931, a estação conduziu o ensaio de aveia usado neste trabalho.
+O relatório daquele ano, publicado em 1932, registrou os pesos de
+grão e de palha colhidos nas subparcelas~\cite{rothamsted}.
+
+Em 1935, Frank Yates apresentou esse ensaio em \textit{Complex
+Experiments} como exemplo de delineamento em parcelas subdivididas.
+As variedades ocupavam parcelas principais; dentro de cada uma,
+as subparcelas recebiam as diferentes doses. A base
+\texttt{yates.oats}, do pacote \texttt{agridat}, reúne os valores do
+relatório e o rendimento na escala usada por Yates~\cite{yates,agridat}.
+
+O ensaio oferece um ponto sem tratamento e três doses crescentes,
+com observações em seis blocos. Isso permite ajustar uma curva à resposta
+média e testar suas previsões em blocos que ficaram fora do ajuste.
+O projeto reaproveita essas medições para simular uma decisão econômica;
+não reproduz a análise estatística de Yates nem recomenda uma dose para
+lavouras atuais.
+
+\subsection{Objetivo e hipótese}
+O simulador estima a dose que maximiza a margem parcial e compara o
+resultado com não aplicar tratamento ou usar a maior dose ensaiada.
+A hipótese é que a produtividade cresce com ganhos cada vez menores
+e que, a depender dos preços, a maior margem pode ocorrer antes da maior
+colheita.
+
+No cenário de referência, o grão vale \num{\PrecoGrao}~R\$/kg e o
+tratamento custa \num{\CustoRef}~R\$/kg. São valores simulados: os
+dados históricos sustentam o ajuste de produtividade, não os preços
+ou o ganho financeiro. Para a cooperativa, o resultado útil é uma
+comparação que possa ser refeita quando as cotações mudarem.
+
+\section{Fundamentação}
+\subsection{Variável de decisão e função objetivo}
+Seja \(t\) a dose codificada em passos de \(0{,}2\)~cwt/acre. As quatro doses
+aplicadas correspondem a \(t=0,1,2,3\). O modelo admite valores intermediários,
+mas limita a busca a \(0\leq t\leq3\): fora desse intervalo, não há doses no
+ensaio para sustentar a previsão.
+\begin{align}
+ D(t)&=\underbrace{\frac{0{,}2\cdot112\cdot0{,}45359237}{0{,}40468564224}}_{d}
+ t \quad [\mathrm{kg/ha}],\\
+ M(t;p,c)&=\underbrace{pY(t)}_{\text{receita do grão}}
+          -\underbrace{cD(t)}_{\text{custo do tratamento}}
+          \quad [\text{R\$/ha}].
+ \label{eq:margem}
+\end{align}
+O preço \(p>0\) e o custo \(c\geq0\) são entradas em R\$/kg; a decisão é
+\(t\). Multiplicar preço por produtividade \(Y(t)\), em kg de grão/ha, dá a
+receita por hectare. Multiplicar custo por \(D(t)\), em kg de tratamento/ha,
+dá a despesa na mesma unidade monetária por área.
+
+O modelo mantém \(p\) e \(c\) constantes dentro de cada cenário. Despesas fixas
+iguais em todas as doses mudariam o valor da margem, mas não a dose escolhida.
+Já custos que variam com a dose, como operações adicionais, poderiam mudar
+a recomendação. Por isso, a Equação~\eqref{eq:margem} não calcula o lucro total.
+
+\section{Materiais e método}
+Em cada um dos seis blocos, havia três parcelas principais, uma por
+variedade, subdivididas em quatro doses: \(6\times3\times4=72\) subparcelas,
+18 por dose. Os blocos agrupam parcelas de uma mesma parte do campo para
+que a comparação entre doses não dependa de uma única posição. A ficha
+\texttt{agridat::yates.oats} documenta o delineamento e as unidades~\cite{agridat}.
+O sistema confere o SHA-256 da cópia importada da base. A conversão usa
+1 cwt = 112 lb, 1 lb = \(0{,}45359237\) kg e 1 acre = \(0{,}40468564224\) ha.
+Cada passo equivale a \num[round-precision=4]{\PassoDose}~kg/ha de tratamento
+na escala do ensaio, não de nitrogênio puro. O rendimento original, em quartos
+de libra por subparcela de 1/80 acre, é multiplicado por \(80/4=20\) para obter
+lb/acre, depois convertido em kg/ha.
+
+\subsection{Ajuste por mínimos quadrados}
+Cada dose reúne 18 parcelas. O ajuste usa as quatro médias com o mesmo peso.
+Se \(y_i\) é a média observada na dose \(t_i\), o resíduo \(y_i-Y(t_i)\)
+é a distância vertical entre o ponto observado e a curva. Elevar os
+resíduos ao quadrado evita que desvios positivos e negativos se cancelem.
+\begin{equation}
+ Y(t)=\alpha t^2+\beta t+\gamma,\qquad
+ S(\alpha,\beta,\gamma)=\sum_{i=0}^{3}\bigl[y_i-Y(t_i)\bigr]^2.
+\end{equation}
+O SymPy encontra os coeficientes que minimizam \(S\). Ao zerar as derivadas
+de \(S\) em relação aos três coeficientes, obtém-se
+\(X^\mathsf{T}X\theta=X^\mathsf{T}y\), com linhas \((t_i^2,t_i,1)\) em \(X\)
+e \(\theta=(\alpha,\beta,\gamma)^\mathsf{T}\). O sistema resolve essas
+equações com números racionais. Na escala de kg/ha, o resultado é
+\[
+Y(t)=\num[round-precision=6]{\CoefA}t^2+
+\num[round-precision=6]{\CoefProd}t+
+\num[round-precision=6]{\CoefK}.
+\]
+O termo \(\gamma\) estima a produtividade sem tratamento. Como
+\(Y'(t)=2\alpha t+\beta\) e \(\alpha<0\), a inclinação diminui com a dose:
+um novo passo acrescenta menos produtividade que o anterior. A parábola
+resume essa tendência com três coeficientes, sem forçar a passagem pelas
+quatro médias nem estimar efeitos separados de bloco ou variedade.
+
+Os coeficientes impressos estão arredondados; a otimização usa os valores
+não arredondados.
+\section{Dados}
+\begin{table}[h]
+\centering
+\caption{Produtividade média nas doses aplicadas e margem simulada.}
+\label{tab:observados}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Dose (kg/ha) & Produtividade (kg/ha) & Margem (R\$/ha)\\
+\midrule
+\DadosObservados
+\bottomrule
+\end{tabular}
+\end{table}
+Na Tabela~\ref{tab:observados}, o primeiro passo acrescenta cerca de
+437~kg/ha de grão; o último acrescenta cerca de 205~kg/ha. As três
+mudanças de dose têm o mesmo tamanho. Isso mostra por que observar
+apenas a maior produtividade não basta para escolher a dose.
+
+Por exemplo, na dose de \num{\DoseSuperior}~kg/ha, a produtividade
+observada foi \num{2766.01157545}~kg/ha. Aos preços de referência,
+a receita é \num{2766.01}~R\$/ha e o tratamento custa \num{602.57}~R\$/ha,
+resultando em \num{2163.44}~R\$/ha de margem simulada.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.9\linewidth,height=5.8cm,xlabel={Dose de tratamento (kg/ha)},
+  ylabel={Produtividade (kg/ha)},legend pos=south east,scaled y ticks=false,
+  yticklabel style={/pgf/number format/1000 sep={.}}]
+\addplot[blue!65!black,thick,domain=0:\DoseSuperior,samples=61]
+  {\CoefA*(x/\PassoDose)^2+\CoefProd*(x/\PassoDose)+\CoefK};
+\addlegendentry{Ajuste quadrático}
+\addplot[only marks,mark=square*] coordinates {\PontosObservados};
+\addlegendentry{Médias observadas}
+\end{axis}
+\end{tikzpicture}
+\caption{Produtividade em função da dose. Os quadrados são médias de
+18 parcelas por dose; a linha mostra o ajuste quadrático entre elas.}
+\label{fig:produtividade}
+\end{figure}
+Na Figura~\ref{fig:produtividade}, os pontos são as únicas médias observadas
+por dose. A linha permite interpolar: por exemplo, estimar a produtividade
+para uma dose entre \num{50.21413180} e \num{\DoseSuperior}~kg/ha.
+
+\section{Análise e incerteza}
+\subsection{Derivadas, ponto crítico e fronteiras}
+Substituir \(Y(t)\) e \(D(t)=dt\) na Equação~\eqref{eq:margem} dá
+\[
+ M(t;p,c)=at^2+bt+k,\quad
+ a=p\alpha,\quad b=p\beta-cd,\quad k=p\gamma.
+\]
+No cenário de referência, \(a=\num[round-precision=6]{\CoefA}\),
+\(b=\num[round-precision=6]{\CoefB}\) e \(k=\num[round-precision=6]{\CoefK}\).
+A primeira derivada mede a variação local da margem por passo de dose.
+A segunda mostra como essa inclinação muda:
+\begin{align}
+ M'(t)&=2at+b, & M''(t)&=2a<0,\\
+ t^*&=-\frac{b}{2a}\approx\num[round-precision=4]{\PassoOtimo},
+ &D(t^*)&\approx\num{\DoseOtima}~\mathrm{kg/ha}.
+\end{align}
+Antes de \(t^*\), \(M'(t)>0\): aumentar a dose eleva a margem. Depois de
+\(t^*\), \(M'(t)<0\): aumentar a dose reduz a margem. Como \(M''(t)<0\),
+a curva é estritamente côncava e só pode ter um máximo. Sendo contínua
+em \([0,3]\), ela atinge esse máximo em algum ponto da faixa. O sistema
+compara as fronteiras e só inclui a raiz se \(0<t^*<3\). Em caso de empate,
+escolhe a menor dose.
+
+\subsection{Interpretação econômica do máximo}
+Dividir a derivada pelo tamanho de um passo converte a inclinação para
+R\$/kg adicional de tratamento. Assim, a condição interior tem outra leitura:
+\begin{equation}
+ \frac{\mathrm{d}M}{\mathrm{d}D}
+ = \underbrace{\frac{p(2\alpha t+\beta)}{d}}_{\text{receita marginal}}
+ -\underbrace{c}_{\text{custo marginal}}=0.
+ \label{eq:marginal}
+\end{equation}
+Na Figura~\ref{fig:marginal}, o custo marginal é a linha horizontal. À
+esquerda do cruzamento, o próximo kg de tratamento gera mais receita do que
+custa. À direita, ainda aumenta a colheita no domínio do ensaio, mas o ganho
+de receita já não cobre seu custo. Por isso, o máximo econômico ocorre antes
+do máximo de produtividade, que fica na fronteira superior.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.9\linewidth,height=5.8cm,xlabel={Dose de tratamento (kg/ha)},
+  ylabel={Valor marginal (R\$/kg de tratamento)},legend pos=north east,
+  xmin=0,xmax=79,ymin=0,ymax=22]
+\addplot[blue!65!black,thick,domain=0:\DoseSuperior,samples=2]
+  {(2*\CoefA*x/\PassoDose+\PrecoGrao*\CoefProd)/\PassoDose};
+\addlegendentry{Receita marginal}
+\addplot[black,dashed,thick,domain=0:\DoseSuperior,samples=2] {\CustoRef};
+\addlegendentry{Custo marginal}
+\addplot[black,only marks,mark=diamond*] coordinates {(\DoseOtima,\CustoRef)};
+\addlegendentry{Equilíbrio}
+\end{axis}
+\end{tikzpicture}
+\caption{Receita e custo marginais no cenário de referência. As linhas se
+cruzam em \num{\DoseOtima}~kg/ha, onde a margem deixa de subir.}
+\label{fig:marginal}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Margens da mesma curva no ponto crítico e nas fronteiras.}
+\label{tab:candidatos}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Candidato & Dose (kg/ha) & Margem (R\$/ha)\\
+\midrule
+\DadosCandidatos
+\bottomrule
+\end{tabular}
+\end{table}
+
+O máximo da curva (Tabela~\ref{tab:candidatos} e Figura~\ref{fig:margem})
+fica em \num{\DoseOtima}~kg/ha, dose não testada no ensaio.
+Sua vantagem sobre \num{\DoseSuperior}~kg/ha é de \num{\DiferencaCurva}~R\$/ha
+ao comparar duas previsões da mesma curva. Usando a produtividade
+observada para a maior dose, a diferença é de \num{\DiferencaMedida}~R\$/ha.
+Ambas são comparações simuladas, não ganhos financeiros observados em campo.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.9\linewidth,height=5.8cm,xlabel={Dose de tratamento (kg/ha)},
+  ylabel={Margem parcial (R\$/ha)},legend pos=south east,scaled y ticks=false,
+  yticklabel style={/pgf/number format/1000 sep={.}}]
+\addplot[blue!65!black,thick,domain=0:\DoseSuperior,samples=61]
+  {\CoefA*(x/\PassoDose)^2+\CoefB*(x/\PassoDose)+\CoefK};
+\addlegendentry{Margem da curva}
+\addplot[only marks,mark=diamond*] coordinates {(\DoseOtima,\MargemOtima)};
+\addlegendentry{Máximo interpolado}
+\end{axis}
+\end{tikzpicture}
+\caption{Margem parcial estimada no cenário de referência. Perto do
+máximo, a curva varia pouco, embora a dose ainda aumente.}
+\label{fig:margem}
+\end{figure}
+
+\subsection{Sensibilidade ao custo}
+Mantido o preço do grão, aumentar \(c\) reduz a margem em \(cD(t)\) em
+relação ao cenário sem custo. O efeito é proporcional à dose: em \(t=0\)
+não há tratamento a pagar. A solução sem a restrição de dose e sua
+conversão para kg/ha são
+\[
+ t_{\text{livre}}=\frac{cd-p\beta}{2p\alpha},\qquad
+ D_{\text{livre}}=d\,t_{\text{livre}}.
+\]
+Enquanto \(0<t_{\text{livre}}<3\), a variação da dose ótima por unidade de
+custo é \(d^2/(2p\alpha)<0\). Se a raiz passar da dose máxima,
+a solução fica em \(t=3\); se cair abaixo de zero, fica em \(t=0\).
+Essas fronteiras também seguem da Equação~\eqref{eq:marginal}.
+
+Com o preço fixo em \num{\PrecoGrao}~R\$/kg, as receitas marginais nas
+extremidades são cerca de \num{6.24}~R\$/kg na dose máxima e
+\num{20.07}~R\$/kg na dose zero. Até o primeiro limite, compensa ir à
+dose máxima; a partir do segundo, não compensa aplicar tratamento.
+Entre eles, a melhor dose fica no interior.
+
+\begin{table}[htbp]
+\centering
+\caption{Solução ótima com o grão a \num{\PrecoGrao}~R\$/kg.}
+\label{tab:custos}
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+Custo (R\$/kg) & Dose (kg/ha) & Margem (R\$/ha) & Posição\\
+\midrule
+\DadosCustos
+\bottomrule
+\end{tabular}
+\end{table}
+
+Na Tabela~\ref{tab:custos}, elevar o custo de \num{8.00} para
+\num{8.80}~R\$/kg reduz a dose ótima em cerca de \(4{,}35\)~kg/ha.
+A Figura~\ref{fig:superficie} mostra o mesmo efeito no conjunto de
+cenários, mantendo fixo o preço do grão. Cada corte de custo constante
+é uma curva de margem em função da dose; cada corte de dose constante
+mostra uma queda linear com o custo, exceto na dose zero.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.92\linewidth,height=7.8cm,view={128}{26},
+  xlabel={Dose (kg/ha)},ylabel={Custo (R\$/kg)},
+  zlabel={Margem parcial (R\$/ha)},scaled z ticks=false,
+  xtick={0,25,50,75},ytick={0,10,20,30},ztick={500,1000,1500,2000,2500},
+  yticklabel style={xshift=-4pt},
+  zticklabel style={/pgf/number format/1000 sep={.}},
+  colormap={margem}{color(0cm)=(blue!10!white); color(1cm)=(blue!65!black)}]
+\addplot3[surf,shader=interp,domain=0:\DoseSuperior,y domain=0:30,
+  samples=25,samples y=17]
+  {\CoefA*(x/\PassoDose)^2+\PrecoGrao*\CoefProd*(x/\PassoDose)+\CoefK-y*x};
+\addplot3[black,thick,domain=0:\DoseSuperior,samples=45,samples y=1]
+  ({x},{\CustoRef},
+   {\CoefA*(x/\PassoDose)^2+\CoefB*(x/\PassoDose)+\CoefK});
+\addplot3[black,only marks,mark=diamond*,mark options={fill=white}]
+  coordinates {(\DoseOtima,\CustoRef,\MargemOtima)};
+\end{axis}
+\end{tikzpicture}
+\caption{Superfície simulada de margem em função da dose e do custo, com
+o grão a \num{\PrecoGrao}~R\$/kg. Tons mais escuros indicam margens
+maiores. A linha preta destaca o cenário de referência, com custo de
+\num{\CustoRef}~R\$/kg; o losango marca o máximo desse corte.}
+\label{fig:superficie}
+\end{figure}
+
+\subsection{Validação por bloco}
+Em cada rodada, cinco blocos (60 parcelas) entram no ajuste e um bloco
+(12 parcelas) fica reservado para teste. O modelo prevê quatro médias
+para o bloco retirado, uma por dose. Cada média observada \(\bar y_{b,i}\)
+reúne as três variedades daquele bloco na dose \(i\).
+
+A referência prevê a média geral das 60 parcelas de treino, sem usar a dose.
+Ela serve para verificar se conhecer a dose melhora a previsão. Para cada
+modelo, usa-se o erro absoluto médio:
+\[
+ \mathrm{MAE}_b=\frac14\sum_{i=0}^3|\hat y_{b,i}-\bar y_{b,i}|.
+\]
+O valor absoluto impede que previsões acima e abaixo da média se anulem.
+O MAE fica em kg/ha e, quanto menor, mais próximas estão as previsões.
+
+Duas rodadas distintas compartilham quatro blocos de treino; os seis erros
+não equivalem a seis ensaios independentes. Na Tabela~\ref{tab:validacao},
+a curva errou menos em cinco blocos e empatou em B4, o bloco de maior erro.
+O MAE médio foi de \num{\ErroModelo}~kg/ha para a curva e
+\num{\ErroBase}~kg/ha para a referência. O teste avalia a previsão
+da produtividade nas doses observadas; não confirma a dose interpolada nem seu
+ganho estimado em campo.
+
+\begin{table}[htbp]
+\centering
+\caption{Erro absoluto médio (MAE) de produtividade por bloco.}
+\label{tab:validacao}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Bloco retirado & Curva (kg/ha) & Média constante (kg/ha)\\
+\midrule
+\DadosValidacao
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Simulador e reprodução}
+O formulário recebe preço e custo e exibe dose, margem, posição do ótimo,
+margens nas duas fronteiras e inclinação no ponto escolhido. O cálculo fica
+no módulo \texttt{app/modelo.py}, que usa racionais no ajuste e na
+otimização com SymPy~\cite{sympy}.
+O FastAPI valida as entradas e usa o mesmo cálculo nas rotas HTML e JSON.
+Uma entrada inválida devolve HTTP 422 sem gravar cenário.
+
+O histórico SQLite guarda os parâmetros e o resultado juntos. Ao reabrir um
+cenário, o sistema exibe o resultado salvo, sem recalcular com preços novos.
+A rota \texttt{/cenarios.csv} exporta o histórico. Para a cooperativa, o
+critério de sucesso é conseguir comparar a dose candidata com as fronteiras
+e reabrir o cenário com as premissas originais, não obter um ganho em campo
+já demonstrado.
+
+Os comandos abaixo rodam na pasta do código. O primeiro acesso à base requer
+rede; depois de importar a cópia com SHA-256 fixado, o cálculo é local.
+\begin{verbatim}
+uv sync --locked
+uv run python -m app.dados baixar
+uv run python -m app.validacao --saida entregas/validacao.json
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+\end{verbatim}
+O arquivo JSON registra o ajuste, os candidatos, os cenários e os erros por bloco.
+O script \texttt{gerar\_dados.py} lê esse arquivo e produz as tabelas e os
+coeficientes numéricos usados neste PDF.
+
+\clearpage
+\section{Conclusão}
+No cenário de referência, a curva estima a maior margem em
+\num{\DoseOtima}~kg/ha, com \num{\MargemOtima}~R\$/ha. O simulador apresenta
+as duas fronteiras e a justificativa matemática. A cooperativa pode salvar,
+reabrir e comparar cenários no histórico SQLite, além de exportá-los em CSV.
+O README do código documenta a reprodução com SymPy e a importação dos dados.
+
+Quatro médias estimam três coeficientes, deixando um grau de liberdade
+residual. O ajuste não pondera a dispersão entre parcelas, e a validação não
+produz intervalo de confiança para a dose ótima. A estimativa vale apenas no
+intervalo ensaiado e reflete um único ensaio histórico. Para avaliar a vantagem
+em campo, seriam necessárias parcelas com doses próximas de \num{\DoseOtima}~kg/ha
+e com a maior dose ensaiada em outras safras e locais, com preços e custos
+registrados na época.
+
+\section*{Uso de inteligência artificial}
+Um assistente de inteligência artificial auxiliou na redação do relatório,
+na elaboração dos gráficos em TikZ e na revisão da explicação sobre a diferença
+entre a produtividade medida no ensaio e a margem estimada pelo modelo.
+Os dados de produtividade vêm da tabela \texttt{yates.oats} \cite{agridat};
+o código em Python calcula as margens a partir desses dados e dos preços e custos de cada cenário.
+
+\begin{thebibliography}{9}
+\bibitem{era} Rothamsted Research. \textit{Electronic Rothamsted Archive (e-RA)}.
+  \url{https://www.era.rothamsted.ac.uk/}.
+\bibitem{rothamsted} Rothamsted Experimental Station (1932).
+  \textit{Report for 1931}, pp.~143--144.
+  \url{https://www.era.rothamsted.ac.uk/eradoc/article/ResReport1931-141-159}.
+\bibitem{yates} Yates, F. (1935). \textit{Complex Experiments}. Supplement to the Journal of the
+  Royal Statistical Society, 2(2), 181--247, fig.~2. \url{https://doi.org/10.2307/2983638}.
+\bibitem{agridat} Wright, K. \texttt{agridat::yates.oats}. Tabela do ensaio e unidades originais.
+  \url{https://kwstat.github.io/agridat/reference/yates.oats.html}.
+\bibitem{sympy} SymPy Development Team. \textit{SymPy}. Cálculo simbólico do ajuste e das derivadas.
+  \url{https://www.sympy.org/}.
+\end{thebibliography}
+\end{document}

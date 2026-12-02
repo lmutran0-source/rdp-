@@ -1,0 +1,240 @@
+{
+  "modelo_versao": "yates-oats-v1",
+  "folds": [
+    {
+      "bloco": "B1",
+      "mae_modelo_kg_ha": 351.20002894092954,
+      "mae_baseline_kg_ha": 430.5936525047035
+    },
+    {
+      "bloco": "B2",
+      "mae_modelo_kg_ha": 216.69789019759483,
+      "mae_baseline_kg_ha": 277.4106611581279
+    },
+    {
+      "bloco": "B3",
+      "mae_modelo_kg_ha": 208.88929380944012,
+      "mae_baseline_kg_ha": 311.9702384741236
+    },
+    {
+      "bloco": "B4",
+      "mae_modelo_kg_ha": 843.6273035623606,
+      "mae_baseline_kg_ha": 843.6273035623606
+    },
+    {
+      "bloco": "B5",
+      "mae_modelo_kg_ha": 160.95422602952388,
+      "mae_baseline_kg_ha": 373.61705206481867
+    },
+    {
+      "bloco": "B6",
+      "mae_modelo_kg_ha": 133.04503224028193,
+      "mae_baseline_kg_ha": 398.0889689750643
+    }
+  ],
+  "mae_modelo_kg_ha": 319.06896246335515,
+  "mae_baseline_kg_ha": 439.2179794565331,
+  "cenarios": [
+    {
+      "entrada": {
+        "preco_aveia_rs_kg": 1.0,
+        "custo_tratamento_rs_kg": 8.0
+      },
+      "resultado": {
+        "t": 2.6174193548387095,
+        "dose_kg_ha": 65.71572022661441,
+        "produtividade_kg_ha": 2699.8857201207297,
+        "margem_rs_ha": 2174.1599583078146,
+        "posicao": "interior",
+        "coeficientes_margem": [
+          -57.910643070046895,
+          303.1528760453939,
+          1777.4208556896974
+        ],
+        "candidatos": [
+          {
+            "t": 0.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1777.4208556896974
+          },
+          {
+            "t": 2.6174193548387095,
+            "dose_kg_ha": 65.71572022661441,
+            "margem_rs_ha": 2174.1599583078146
+          },
+          {
+            "t": 3.0,
+            "dose_kg_ha": 75.32119769626745,
+            "margem_rs_ha": 2165.683696195457
+          }
+        ],
+        "observados": [
+          {
+            "t": 0.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1779.6625580020864,
+            "produtividade_kg_ha": 1779.6625580020864
+          },
+          {
+            "t": 1.0,
+            "dose_kg_ha": 25.107065898755817,
+            "margem_rs_ha": 2015.9379817278777,
+            "produtividade_kg_ha": 2216.7945089179243
+          },
+          {
+            "t": 2.0,
+            "dose_kg_ha": 50.214131797511634,
+            "margem_rs_ha": 2158.8091424374643,
+            "produtividade_kg_ha": 2560.5221968175574
+          },
+          {
+            "t": 3.0,
+            "dose_kg_ha": 75.32119769626745,
+            "margem_rs_ha": 2163.441993883068,
+            "produtividade_kg_ha": 2766.0115754532076
+          }
+        ],
+        "melhor_observado_t": 3.0,
+        "sensibilidade": [
+          {
+            "custo_rs_kg": 7.2,
+            "dose_kg_ha": 70.06977139666962,
+            "margem_rs_ha": 2228.474154957128
+          },
+          {
+            "custo_rs_kg": 8.8,
+            "dose_kg_ha": 61.361669056559215,
+            "margem_rs_ha": 2123.3290025945453
+          }
+        ]
+      }
+    },
+    {
+      "entrada": {
+        "preco_aveia_rs_kg": 1.0,
+        "custo_tratamento_rs_kg": 0.0
+      },
+      "resultado": {
+        "t": 3.0,
+        "dose_kg_ha": 75.32119769626745,
+        "produtividade_kg_ha": 2768.2532777655965,
+        "margem_rs_ha": 2768.2532777655965,
+        "posicao": "limite_superior",
+        "coeficientes_margem": [
+          -57.910643070046895,
+          504.0094032354404,
+          1777.4208556896974
+        ],
+        "candidatos": [
+          {
+            "t": 0.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1777.4208556896974
+          },
+          {
+            "t": 3.0,
+            "dose_kg_ha": 75.32119769626745,
+            "margem_rs_ha": 2768.2532777655965
+          }
+        ],
+        "observados": [
+          {
+            "t": 0.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1779.6625580020864,
+            "produtividade_kg_ha": 1779.6625580020864
+          },
+          {
+            "t": 1.0,
+            "dose_kg_ha": 25.107065898755817,
+            "margem_rs_ha": 2216.7945089179243,
+            "produtividade_kg_ha": 2216.7945089179243
+          },
+          {
+            "t": 2.0,
+            "dose_kg_ha": 50.214131797511634,
+            "margem_rs_ha": 2560.5221968175574,
+            "produtividade_kg_ha": 2560.5221968175574
+          },
+          {
+            "t": 3.0,
+            "dose_kg_ha": 75.32119769626745,
+            "margem_rs_ha": 2766.0115754532076,
+            "produtividade_kg_ha": 2766.0115754532076
+          }
+        ],
+        "melhor_observado_t": 3.0,
+        "sensibilidade": []
+      }
+    },
+    {
+      "entrada": {
+        "preco_aveia_rs_kg": 1.0,
+        "custo_tratamento_rs_kg": 30.0
+      },
+      "resultado": {
+        "t": 0.0,
+        "dose_kg_ha": 0.0,
+        "produtividade_kg_ha": 1777.4208556896974,
+        "margem_rs_ha": 1777.4208556896974,
+        "posicao": "limite_inferior",
+        "coeficientes_margem": [
+          -57.910643070046895,
+          -249.20257372723407,
+          1777.4208556896974
+        ],
+        "candidatos": [
+          {
+            "t": 0.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1777.4208556896974
+          },
+          {
+            "t": 3.0,
+            "dose_kg_ha": 75.32119769626745,
+            "margem_rs_ha": 508.61734687757314
+          }
+        ],
+        "observados": [
+          {
+            "t": 0.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1779.6625580020864,
+            "produtividade_kg_ha": 1779.6625580020864
+          },
+          {
+            "t": 1.0,
+            "dose_kg_ha": 25.107065898755817,
+            "margem_rs_ha": 1463.5825319552498,
+            "produtividade_kg_ha": 2216.7945089179243
+          },
+          {
+            "t": 2.0,
+            "dose_kg_ha": 50.214131797511634,
+            "margem_rs_ha": 1054.0982428922084,
+            "produtividade_kg_ha": 2560.5221968175574
+          },
+          {
+            "t": 3.0,
+            "dose_kg_ha": 75.32119769626745,
+            "margem_rs_ha": 506.37564456518425,
+            "produtividade_kg_ha": 2766.0115754532076
+          }
+        ],
+        "melhor_observado_t": 0.0,
+        "sensibilidade": [
+          {
+            "custo_rs_kg": 27.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1777.4208556896974
+          },
+          {
+            "custo_rs_kg": 33.0,
+            "dose_kg_ha": 0.0,
+            "margem_rs_ha": 1777.4208556896974
+          }
+        ]
+      }
+    }
+  ]
+}

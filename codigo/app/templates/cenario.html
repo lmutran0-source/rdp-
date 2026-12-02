@@ -1,0 +1,209 @@
+{% macro plot(id, dados, titulo, unidade, curva, ponto, serie='', segunda='', casas=2) -%}
+<figure class="grafico">
+  <figcaption id="{{ id }}-nome">{{ titulo }} <span>[{{ unidade }}]</span></figcaption>
+  <svg class="grafico-svg" viewBox="0 0 420 202" role="img" aria-labelledby="{{ id }}-nome" aria-describedby="{{ id }}-descricao">
+    <title>{{ titulo }}</title>
+    <desc id="{{ id }}-descricao">Eixo horizontal: dose em kg/ha. {{ curva }}: linha contínua. {% if segunda %}{{ segunda }}: linha tracejada. {% endif %}{% if serie %}{{ serie }}: círculos. {% endif %}{{ ponto }}: losango.{% if dados.zero %} Linha horizontal tracejada: zero.{% endif %}</desc>
+    {% for y, valor in dados.eixo_y %}
+    <line class="{{ 'grafico-zero' if valor == 0 and dados.zero else 'grafico-guia' }}" x1="89" x2="389" y1="{{ y }}" y2="{{ y }}"/>
+    <text x="82" y="{{ y }}" dy=".35em" text-anchor="end">{{ valor|numero_pt(dados.casas_y) }}</text>
+    {% endfor %}
+    <path class="grafico-eixos" d="M89 14V157H389"/>
+    {% for x, valor in dados.eixo_x %}
+    <line class="grafico-eixos" x1="{{ x }}" x2="{{ x }}" y1="157" y2="162"/>
+    <text x="{{ x }}" y="178" text-anchor="middle">{{ valor|numero_pt }}</text>
+    {% endfor %}
+    <text x="239" y="199" text-anchor="middle">Dose [kg/ha]</text>
+    {% set x, y, a, b = dados.escolhido %}
+    <line class="grafico-dose" x1="{{ x }}" x2="{{ x }}" y1="14" y2="157"/>
+    <polyline class="grafico-curva" points="{{ dados.linha }}"/>
+    {% if segunda %}
+    {% set _, yc, _, custo = dados.comparacao %}
+    <polyline class="grafico-secundaria" points="{{ dados.segunda }}"/>
+    <line class="grafico-diferenca" x1="{{ x }}" x2="{{ x }}" y1="{{ y }}" y2="{{ yc }}"/>
+    <circle class="grafico-ponto" cx="{{ x }}" cy="{{ yc }}" r="4.5">
+      <title>{{ segunda }}: {{ a|numero_pt }} [kg/ha]; {{ custo|numero_pt }} [{{ unidade }}]</title>
+    </circle>
+    {% endif %}
+    {% for px, py, a, b in dados.pontos %}
+    <circle class="grafico-ponto" cx="{{ px }}" cy="{{ py }}" r="4.5">
+      <title>{{ serie }}: {{ a|numero_pt }} [kg/ha]; {{ b|numero_pt }} [{{ unidade }}]</title>
+    </circle>
+    {% endfor %}
+    <path class="grafico-escolhido" transform="translate({{ x }} {{ y }})" d="M0 -6L6 0L0 6L-6 0Z">
+      <title>{{ ponto }}: {{ a|numero_pt }} [kg/ha]; {{ b|numero_pt(casas) }} [{{ unidade }}]</title>
+    </path>
+  </svg>
+  <ul class="grafico-legenda" aria-label="Legenda">
+    <li><span class="chave-curva" aria-hidden="true"></span>{{ curva }}</li>
+    {% if segunda %}<li><span class="chave-secundaria" aria-hidden="true"></span>{{ segunda }}</li>{% endif %}
+    {% if serie %}<li><span class="chave-ponto" aria-hidden="true"></span>{{ serie }}</li>{% endif %}
+    <li><span class="chave-escolhido" aria-hidden="true"></span>{{ ponto }}</li>
+  </ul>
+</figure>
+{%- endmacro %}
+{% macro num(valor, casas=6) -%}
+{{ '-' if valor < 0 else '' }}\text{ {{- valor|abs|numero_pt(casas) -}} }
+{%- endmacro %}
+{% macro soma(valor, termo='') -%}
+{{ '-' if valor < 0 else '+' }} {{ num(valor|abs) }}{{ termo }}
+{%- endmacro %}
+{% set r = cenario.resultado %}
+{% set q, l, k = r.coeficientes_margem %}
+{% set a, b, c = exibicao.coeficientes_y %}
+{% set p = cenario.entrada.preco_aveia_rs_kg %}
+{% set custo = cenario.entrada.custo_tratamento_rs_kg %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cenário {{ cenario.id }} | Margem da aveia</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+  <header class="topo trilha">
+    <a class="acao" href="/">Margem da aveia</a>
+    <span class="meta">Cenário {{ cenario.id }}</span>
+  </header>
+  <main>
+    <section class="resultado" aria-labelledby="titulo-resultado">
+      <div>
+        <h1 id="titulo-resultado">Dose de maior margem <strong>{{ r.dose_kg_ha|numero_pt }} <small>[kg/ha]</small></strong></h1>
+        <p class="margem"><strong>{{ r.margem_rs_ha|numero_pt }} [R$/ha]</strong> <span>margem parcial</span></p>
+        <p class="meta">
+          {% if r.posicao == 'limite_inferior' %}Menor dose do ensaio
+          {% elif r.posicao == 'limite_superior' %}Maior dose do ensaio
+          {% elif r.t in [1, 2] %}Dose testada no ensaio
+          {% else %}Estimativa entre duas doses do ensaio{% endif %}
+        </p>
+        <a class="acao" href="/?reusar={{ cenario.id }}#simular">Reutilizar estes valores</a>
+      </div>
+      {{ plot('margem', exibicao.margem, 'Margem parcial por dose', 'R$/ha', 'Margem estimada', 'Maior margem', serie='Outros candidatos') }}
+    </section>
+
+    <section class="secao" aria-labelledby="titulo-explicacao">
+      <h2 id="titulo-explicacao">Como a solução foi escolhida</h2>
+      <ol class="passos">
+        <li>
+          <h3>Conversão das unidades</h3>
+          <div class="formula">
+            <p>{% filter latex %}t = \frac{n}{0{,}2}, \quad 0 \le t \le 3{% endfilter %}</p>
+            <p>{% filter latex %}D(t) = 0{,}2 \cdot \frac{112 \cdot 0{,}45359237}{0{,}40468564224} \cdot t{% endfilter %}</p>
+            <p>{% filter latex %}D(t) \approx {{ num(exibicao.dose_por_t) }}\,t \; \text{[kg/ha]}{% endfilter %}</p>
+            <p>{% filter latex %}Y = \frac{0{,}45359237 / 4}{0{,}40468564224 / 80} \cdot y{% endfilter %}</p>
+            <p>{% filter latex %}Y \approx {{ num(exibicao.fator_rendimento) }}\,y \; \text{[kg/ha]}{% endfilter %}</p>
+          </div>
+          <p class="meta"><var>n</var>: dose do ensaio [cwt/acre]; <var>y</var>: colheita [quartos de libra por subparcela de 1/80 acre].</p>
+        </li>
+        <li>
+          <h3>Ajuste por mínimos quadrados</h3>
+          <div class="formula">
+            <p>{% filter latex %}\min_{a,b,c} \sum_{i=0}^{3} \bigl[\bar{Y}_i - (a t_i^2 + b t_i + c)\bigr]^2{% endfilter %}</p>
+            <p>{% filter latex %}
+              \begin{align*}
+              Y(t) &\approx {{ num(a) }}t^2\\
+                   &\quad {{ soma(b, 't') }}\\
+                   &\quad {{ soma(c) }} \; \text{[kg/ha]}
+              \end{align*}
+            {% endfilter %}</p>
+          </div>
+          {{ plot('produtividade', exibicao.produtividade, 'Produtividade por dose', 'kg/ha', 'Ajuste quadrático', 'Na dose escolhida', serie='Média medida') }}
+          <div class="tabela-rolagem" role="region" aria-labelledby="medias" tabindex="0">
+            <table>
+              <caption id="medias">Médias de 18 parcelas por dose</caption>
+              <thead>
+                <tr><th scope="col">t</th><th scope="col">Dose</th><th scope="col">Produtividade</th><th scope="col">Margem com a média medida</th></tr>
+              </thead>
+              <tbody>
+                {% for o in r.observados %}
+                <tr>
+                  <th scope="row">{{ o.t|numero_pt(0) }}</th>
+                  <td>{{ o.dose_kg_ha|numero_pt }} <small class="unidade">[kg/ha]</small></td>
+                  <td>{{ o.produtividade_kg_ha|numero_pt }} <small class="unidade">[kg/ha]</small></td>
+                  <td>{{ o.margem_rs_ha|numero_pt }} <small class="unidade">[R$/ha]</small>{% if o.t == r.melhor_observado_t %} <small class="marca">(maior)</small>{% endif %}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </li>
+        <li>
+          <h3>Receita, custo e margem</h3>
+          <div class="formula">
+            <p>{% filter latex %}
+              \begin{align*}
+              M(t) &= p\,Y(t) - c_\mathrm{N}\,D(t)\\
+                   &= {{ num(p, [2, -p.normalize().as_tuple().exponent]|max) }}\,Y(t)
+                      - {{ num(custo, [2, -custo.normalize().as_tuple().exponent]|max) }}\,D(t)
+              \end{align*}
+            {% endfilter %}</p>
+            <p>{% filter latex %}
+              \begin{align*}
+              M(t) &\approx {{ num(q) }}t^2\\
+                   &\quad {{ soma(l, 't') }}\\
+                   &\quad {{ soma(k) }} \; \mathrm{[R\$/ha]}
+              \end{align*}
+            {% endfilter %}</p>
+          </div>
+          <p class="meta"><var>p</var>: preço da aveia; <var>c</var><sub>N</sub>: custo do tratamento, ambos em [R$/kg]. Sem custos fixos.</p>
+          {{ plot('economia', exibicao.economia, 'Receita e custo por dose', 'R$/ha', 'Receita', 'Receita na dose escolhida', segunda='Custo do tratamento') }}
+          <div class="formula">
+            <p>{% filter latex %}
+              \begin{align*}
+              M_{\max} &\approx {{ num(exibicao.receita_otima, 2) }} - {{ num(exibicao.custo_otimo, 2) }}\\
+                       &\approx {{ num(r.margem_rs_ha, 2) }} \; \mathrm{[R\$/ha]}
+              \end{align*}
+            {% endfilter %}</p>
+          </div>
+        </li>
+        <li>
+          <h3>Derivadas e fronteiras</h3>
+          <div class="formula">
+            <p>{% filter latex %}
+              \begin{align*}
+              M'(t) &\approx {{ num(2 * q) }}t\\
+                    &\quad {{ soma(l) }}
+              \end{align*}
+            {% endfilter %}</p>
+            <p>{% filter latex %}M''(t) \approx {{ num(2 * q) }} < 0{% endfilter %}</p>
+            <p>{% filter latex %}
+              t^* = -\frac{M'(0)}{M''(t)}
+              {% if exibicao.raiz_na_fronteira %}={% else %}\approx{% endif %} {{ num(exibicao.raiz, exibicao.casas_raiz) }}
+            {% endfilter %}
+              {% if r.posicao == 'interior' %}<span class="marca">(interior)</span>
+              {% elif exibicao.raiz_na_fronteira %}<span class="marca">(na fronteira)</span>
+              {% else %}<span class="marca">(fora do intervalo [0, 3])</span>{% endif %}
+            </p>
+            <p>{% filter latex %}
+              \begin{align*}
+              \frac{dM}{dD} &= \frac{M'(t)}{dD/dt}\\
+                             &\approx \frac{M'(t)}{ {{ num(exibicao.dose_por_t) }} }
+              \end{align*}
+            {% endfilter %}</p>
+          </div>
+          {{ plot('derivada', exibicao.derivada, 'Derivada da margem por dose', 'R$/kg', 'dM/dD', 'Na dose escolhida', casas=8) }}
+          <div class="tabela-rolagem" role="region" aria-labelledby="candidatos" tabindex="0">
+            <table>
+              <caption id="candidatos">Comparação das margens no intervalo [0, 3]</caption>
+              <thead>
+                <tr><th scope="col">t</th><th scope="col">Dose</th><th scope="col">Margem</th></tr>
+              </thead>
+              <tbody>
+                {% for candidato in r.candidatos %}
+                <tr{% if candidato.t == r.t %} class="escolhido"{% endif %}>
+                  <th scope="row">{{ candidato.t|numero_pt(exibicao.casas_raiz if 0 < candidato.t < 3 else 0) }}</th>
+                  <td>{{ candidato.dose_kg_ha|numero_pt }} <small class="unidade">[kg/ha]</small></td>
+                  <td>{{ candidato.margem_rs_ha|numero_pt }} <small class="unidade">[R$/ha]</small>{% if candidato.t == r.t %} <small class="marca">(máximo)</small>{% endif %}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </li>
+      </ol>
+    </section>
+  </main>
+  <footer class="rodape meta">Produtividade observada: <a href="/#estudo">ensaio de Rothamsted (1931)</a>. Margem simulada, não recomendação de campo.</footer>
+</body>
+</html>
