@@ -1,0 +1,31 @@
+[project]
+name = "margem-aveia"
+version = "0.1.0"
+description = "Recomendação da dose de tratamento nitrogenado que maximiza a margem parcial da aveia"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "pydantic>=2.11,<3",
+    "jinja2>=3.1,<4",
+    "latex2mathml>=3.81,<4",
+    "markupsafe>=2,<4",
+    "python-multipart>=0.0.20,<1",
+    "uvicorn>=0.34,<1",
+    "sympy==1.14.*",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "httpx>=0.28,<1",
+]
+entregas = [
+    "typst==0.15.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
